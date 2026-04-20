@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Season Results | Digit Community</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+    <div id="loading" class="screen active">
+        <div class="spinner"></div>
+        <p>Loading results...</p>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <div class="card">
+            <div class="header">
+                <h2>SEASON 1 COMPLETED</h2>
+                <p id="player-name" class="subtitle">@username</p>
+            </div>
+
+            <div class="ticket-container">
+                <div class="ticket-3d">
+                    <div class="ticket-front">
+                        <span class="ticket-icon">🎟️</span>
+                        <div class="ticket-text">GOLD TICKET</div>
+                    </div>
+                    <div class="ticket-back">
+                        <div class="ticket-text">SEASON 1</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-block">
+                <div class="stat-row">
+                    <span>Your tickets:</span>
+                    <span id="ticket-count" class="highlight">0</span>
+                </div>
+                <div class="stat-row numbers-row">
+                    <span>Your numbers:</span>
+                    <span id="ticket-range" class="highlight success-gradient">#0 — #0</span>
+                </div>
+            </div>
+
+            <div id="action-block" class="action-block">
+                <p id="action-text" class="action-text">The draw will take place soon!</p>
+                <button id="action-btn" class="main-btn">GO TO CHANNEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
