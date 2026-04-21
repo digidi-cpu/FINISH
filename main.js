@@ -3,72 +3,89 @@ document.addEventListener("DOMContentLoaded", () => {
     const tg = window.Telegram.WebApp;
     tg.expand(); // Расширяем на весь экран
     
-    // Получаем ID пользователя (если открыто не в ТГ, используем тестовый)
+    // Получаем имя пользователя для приветствия
     const user = tg.initDataUnsafe?.user;
-    const userId = user ? user.id : 'test_12345';
-    const userName = user ? user.username : 'Hacker';
+    const userName = user ? (user.username || user.first_name) : 'Player';
 
-    // 2. Функция запроса к твоему API (пока симуляция)
-    async function fetchResults(id) {
-        // Здесь в будущем будет твой реальный fetch к серверу:
-        // const response = await fetch(`https://api.tvoy-server.com/season-results?userId=${id}`);
-        // return await response.json();
+    // Константы твоего проекта
+    const API_BASE_URL = 'https://math-game-production-f196.up.railway.app';
+    const CHANNEL_URL = 'https://t.me/digit_community';
 
-        // А пока имитируем задержку сети 1.5 секунды и отдаем фейковые данные
-        return new Promise(resolve => {
-            setTimeout(() => {
-                resolve({
-                    status: "success",
-                    data: {
-                        totalTickets: 42,
-                        globalStartNumber: 1050,
-                        globalEndNumber: 1091,
-                        // ФЛАГ: false = ждем розыгрыша, true = розыгрыш прошел
-                        isDrawFinished: false, 
-                        channelUrl: "https://t.me/digit_community"
-                    }
-                });
-            }, 1500);
-        });
+    // 2. Функция запроса данных с сервера
+    async function fetchResults() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/user/me/season-results`, {
+                method: 'GET',
+                headers: {
+                    // Передаем токен для функции requireTelegramSigned на сервере
+                    'X-Telegram-Init-Data': tg.initData || '' 
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`Server responded with status: ${response.status}`);
+            }
+
+            return await response.json();
+        } catch (error) {
+            console.error('Fetch error:', error);
+            return { status: "error" };
+        }
     }
 
-    // 3. Отрисовка интерфейса
+    // 3. Основная логика инициализации экрана
     async function init() {
-        const dataResponse = await fetchResults(userId);
+        const result = await fetchResults();
         
-        if (dataResponse.status === "success") {
-            const data = dataResponse.data;
+        if (result.status === "success") {
+            const data = result.data;
             
-            // Скрываем лоадер, показываем карточку
+            // Скрываем лоадер и показываем основную карточку
             document.getElementById('loading').classList.remove('active');
             document.getElementById('result-screen').classList.add('active');
 
-            // Заполняем данные
+            // Обновляем текстовые поля
             document.getElementById('player-name').textContent = `@${userName}`;
             document.getElementById('ticket-count').textContent = `${data.totalTickets}`;
-            document.getElementById('ticket-range').textContent = `#${data.globalStartNumber} — #${data.globalEndNumber}`;
+            
+            // Логика отображения номеров (диапазона)
+            const rangeElement = document.getElementById('ticket-range');
+            if (data.globalStartNumber === 0 && data.globalEndNumber === 0) {
+                // Если ты еще не запустил скрипт заморозки (force-freeze)
+                rangeElement.textContent = "Calculating...";
+            } else {
+                // Если номера уже выданы
+                rangeElement.textContent = `#${data.globalStartNumber} — #${data.globalEndNumber}`;
+            }
 
-            // Логика состояния кнопки
+            // Настройка кнопки и призыва к действию
             const actionText = document.getElementById('action-text');
             const actionBtn = document.getElementById('action-btn');
 
             if (data.isDrawFinished) {
-                actionText.textContent = "The draw is over! Check the winners list:";
+                // ФАЗА 3: Розыгрыш прошел
+                actionText.textContent = "The draw is over! Check if you won:";
                 actionBtn.textContent = "🔍 CHECK RESULTS";
-                // Ссылка на конкретный пост с результатами
-                actionBtn.onclick = () => tg.openTelegramLink("https://t.me/digit_community/123");
+                // Ссылка на пост с итогами (замени на реальный ID поста в будущем)
+                actionBtn.onclick = () => tg.openTelegramLink(`${CHANNEL_URL}`); 
             } else {
-                actionText.textContent = "Save these numbers! Live stream starts soon:";
+                // ФАЗА 2: Ожидание стрима
+                actionText.textContent = "Keep these numbers for the live draw!";
                 actionBtn.textContent = "📺 WATCH STREAM";
-                // Ссылка просто на канал
-                actionBtn.onclick = () => tg.openTelegramLink(data.channelUrl);
+                actionBtn.onclick = () => tg.openTelegramLink(CHANNEL_URL);
             }
         } else {
-            // Обработка ошибки
-            document.getElementById('loading').innerHTML = '<p style="color:#ff3333">Error loading data</p>';
+            // Если сервер недоступен или ошибка авторизации
+            document.getElementById('loading').innerHTML = `
+                <div style="color:#ff4f4f; padding: 20px;">
+                    <p>Error loading results.</p>
+                    <p style="font-size: 12px; margin-top:10px; opacity: 0.7;">
+                        Please make sure you are opening this via Telegram and the server is online.
+                    </p>
+                </div>
+            `;
         }
     }
 
-    // Запускаем
     init();
 });
